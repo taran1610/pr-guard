@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ScanStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+model Installation {
+  id                     String         @id @default(cuid())
+  githubInstallationId   Int            @unique
+  accountLogin           String
+  accountType            String
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+  repositories           Repository[]
+}
+
+model Repository {
+  id               String             @id @default(cuid())
+  githubRepoId     Int                @unique
+  fullName         String
+  name             String
+  ownerLogin       String
+  installationId   String
+  installation     Installation       @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  pullRequestScans PullRequestScan[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([installationId])
+}
+
+model PullRequestScan {
+  id                   String          @id @default(cuid())
+  repositoryId         String
+  repository           Repository      @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  prNumber             Int
+  headSha              String
+  baseSha              String?
+  title                String?
+  authorLogin          String?
+  status               ScanStatus      @default(PENDING)
+  riskScore            Int?
+  summary              String?         @db.Text
+  issuesJson           Json?
+  missingTests         Json?
+  securityConcerns     Json?
+  maintainabilityNotes Json?
+  rawModelOutput       Json?
+  githubReviewId       Int?
+  githubDeliveryId     String?         @unique
+  inputFingerprint     String?
+  errorMessage         String?         @db.Text
+  attempts             Int             @default(0)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  reviewComments       ReviewComment[]
+
+  @@unique([repositoryId, prNumber, headSha])
+  @@index([repositoryId, updatedAt])
+}
+
+model ReviewComment {
+  id          String           @id @default(cuid())
+  scanId      String
+  scan        PullRequestScan  @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  path        String
+  line        Int
+  body        String           @db.Text
+  severity    String?
+  title       String?
+  githubCommentId Int?
+  createdAt   DateTime         @default(now())
+
+  @@index([scanId])
+}

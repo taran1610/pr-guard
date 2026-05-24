@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "app/api/webhooks/github/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/internal/process-review/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/analyze-pr/route.ts": {
+      "maxDuration": 300
+    }
+  }
+}
